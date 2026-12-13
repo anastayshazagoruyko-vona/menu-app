@@ -84,6 +84,35 @@ ol li{margin-bottom:4px}
 .day{border-top:1px solid var(--line)}
 .day .wrap{padding-block:30px 36px}
 .dh{font-size:clamp(26px,3.5vw,34px);margin-bottom:16px}
+.shop{border-top:1px solid var(--line)}
+.shop .wrap{padding-block:30px 36px}
+.wk{display:grid;gap:10px;margin:6px 0 8px}
+.wd{background:var(--card);border-radius:14px;padding:2px 16px}
+.wd>summary{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;min-height:44px;padding:9px 0;cursor:pointer;list-style:none}
+.wd>summary::-webkit-details-marker{display:none}
+.wd>summary b{min-width:140px;font-weight:500}
+.wd .dish{color:var(--mut);font-size:15px;flex:1 1 320px}
+.wd .kk{font-size:14px;color:var(--mut);white-space:nowrap}
+.wd[open]{padding-bottom:12px}
+.wd .meal{background:var(--bg);margin:8px 0 0}
+.wd.today{box-shadow:inset 0 0 0 2px var(--leaf)}
+.sh{margin-top:26px}
+.shbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+.shbar select{min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:15px;padding:0 12px;max-width:100%}
+.sum{display:flex;flex-wrap:wrap;gap:6px 32px;align-items:baseline;padding:14px 18px;border-radius:16px;background:var(--card);margin:10px 0 14px}
+.sum b{font-size:30px;font-weight:800}
+.sum span{color:var(--mut);font-size:15px}
+.tw{overflow-x:auto}
+table.bk{width:100%;border-collapse:collapse;font-size:15px}
+table.bk th{text-align:left;font-weight:500;color:var(--mut);font-size:13px;border-bottom:1.5px solid var(--line);padding:6px 8px}
+table.bk td{border-bottom:1px dashed var(--line);padding:8px;vertical-align:top}
+table.bk td.n{text-align:right;white-space:nowrap}
+table.bk input[type=checkbox]{width:22px;height:22px;margin:0;accent-color:var(--leaf)}
+table.bk input[type=number]{width:88px;min-height:38px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;padding:0 8px}
+table.bk tr.off td:not(:first-child){color:var(--mut);text-decoration:line-through}
+table.bk .pk{display:block;font-size:13px;color:var(--mut)}
+table.bk .pk a{color:inherit}
+table.bk .miss{color:var(--tomd);font-size:13px}
 .dg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
 .dc{background:var(--card);border-radius:18px;padding:18px 20px}
 .dc h3{font-size:20px;margin:0}
@@ -138,6 +167,22 @@ ol li{margin-bottom:4px}
     <div class="need" id="need"></div>
   </section>
 </div></main>
+
+<section class="shop band"><div class="wrap">
+  <h2 class="dh">Меню на тиждень і кошик</h2>
+  <div class="top" style="align-items:center;margin-bottom:8px"><p class="hint" id="wkh" style="margin:0;max-width:640px"></p>
+    <div class="row" style="margin:0"><button class="btn pri" id="wgen">Скласти меню на тиждень</button></div></div>
+  <div class="wk" id="week"></div>
+  <div class="sh" id="shop" hidden>
+    <h2 id="shh">Кошик на тиждень</h2>
+    <p class="hint">Позначте галочкою те, що вже є вдома, — воно не піде в суму. Олія, зелень і мед теж тут, зніміть їх, якщо не треба.</p>
+    <div class="shbar"><label for="store">Магазин</label><select id="store"></select><button class="btn pri" id="price">Порахувати ціни</button><button class="btn" id="bcopy">Скопіювати список</button></div>
+    <p class="small" id="pinfo"></p>
+    <div class="sum" id="sum" hidden></div>
+    <div class="tw"><table class="bk" id="bk"></table></div>
+    <details id="bh" hidden><summary>Попередні підрахунки</summary><ul class="rules" id="bhl"></ul></details>
+  </div>
+</div></section>
 
 <section class="day band"><div class="wrap">
   <h2 class="dh">Вода, кава й рух на сьогодні</h2>
@@ -196,6 +241,7 @@ ol li{margin-bottom:4px}
     <ul>
       <li>Не подобається страва — натисніть «Інша страва».</li>
       <li>«Нове меню» складає весь день заново.</li>
+      <li>«Скласти меню на тиждень» планує 7 днів, а кошик рахує вартість продуктів за цінами обраного магазину на момент підрахунку.</li>
       <li>Вибір продуктів і сьогоднішнє меню зберігаються в цьому браузері.</li>
       <li>Страви, які були в меню за останні 3 дні, сторінка намагається не повторювати.</li>
       <li>Калорії й БЖВ орієнтовні: розраховані за середніми даними для продуктів.</li>
@@ -364,7 +410,7 @@ const main=r=>PO.find(k=>r.i[k]);
 const COFFEE=[30,1.8,1.5,2.8];
 
 function totals(ids){const t=COFFEE.slice();ids.forEach(id=>{const r=id&&byId[id];if(r)for(let j=0;j<4;j++)t[j]+=r.t[j]});return t}
-function score(ids,prev){
+function score(ids,prev,rec){
   const rs=ids.map(id=>id&&byId[id]).filter(Boolean);
   const t=totals(ids);
   let s=Math.abs(t[0]-1500);
@@ -377,7 +423,7 @@ function score(ids,prev){
   if(cnt('cottage')>1)s+=40;
   if(rs.reduce((a,r)=>a+(r.i.egg||0),0)>165)s+=80;
   if(prev)ids.forEach((id,j)=>{if(id&&id===prev[j])s+=70});
-  ids.forEach(id=>{if(id&&recent.has(id))s+=90});
+  ids.forEach(id=>{if(id&&(rec||recent).has(id))s+=90});
   return s;
 }
 function generate(fresh){
@@ -415,7 +461,7 @@ function save(){
   hist[dayNum]=MS.map(m=>plan[m]).filter(Boolean);
   for(const d in hist)if(d<dayNum-14)delete hist[d];
   LS.set('fm-hist',hist);
-  LS.set('fm-plan',{date:today,p:plan});LS.set('fm-have',[...have]);LS.set('fm-two',two)}
+  LS.set('fm-plan',{date:today,p:plan});syncWeek();LS.set('fm-have',[...have]);LS.set('fm-two',two)}
 
 function amt(k,g){
   g*=two?2:1;
@@ -425,21 +471,20 @@ function amt(k,g){
   return s;
 }
 const r0=x=>Math.round(x);
-function card(m){
+function card(m,id=plan[m],sw=true){
   const [lab,time]=ML[m];
-  const id=plan[m];
   if(!id){
     const near=R.filter(r=>r.m===m).map(r=>[miss(r),r]).sort((a,b)=>a[0].length-b[0].length)[0];
     return `<article class="meal empty" id="m-${m}"><div class="noplate">?</div><div><div class="when">${time} · ${lab}</div><h3>З цих продуктів страва не складається</h3><p>Найближчий варіант: <b>${esc(near[1].n)}</b>.</p><p>Бракує: ${near[0].map(k=>esc(NM[k].toLowerCase())).join(', ')}.</p></div></article>`;
   }
   const r=byId[id],t=r.t;
-  return `<article class="meal" id="m-${m}">${plate(r)}<div>
+  return `<article class="meal"${sw?` id="m-${m}"`:''}>${plate(r)}<div>
 <div class="when">${time} · ${lab}</div>
 <h3>${esc(r.n)}</h3>${r.i.onion||r.i.garlic?'<div class="tag">з цибулею або часником — зверніть увагу на самопочуття</div>':''}
 <div class="mac"><b>${r0(t[0])} ккал</b> · Б ${r0(t[1])} · Ж ${r0(t[2])} · В ${r0(t[3])}${two?' · на одну людину':''}</div>
 <ul class="ing">${Object.entries(r.i).map(([k,g])=>`<li><span>${esc(NM[k])}</span><span>${amt(k,g)}</span></li>`).join('')}</ul>
 <details><summary>Як приготувати</summary><ol>${r.s.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></details>
-<div class="acts"><button class="btn" data-swap="${m}">Інша страва</button></div>
+${sw?`<div class="acts"><button class="btn" data-swap="${m}">Інша страва</button></div>`:''}
 </div></article>`;
 }
 function render(){
@@ -456,7 +501,7 @@ function render(){
   else if(t[1]<95)note='Білка трохи замало: додайте варене яйце або 100 г кисломолочного сиру.';
   else note='День у межах плану: калорії й білок там, де треба.';
   document.getElementById('bars').innerHTML=B.map(([n,v,g,u])=>`<div><span>${n}<b>${r0(v)} / ${g} ${u}</b></span><div class="bar"><i class="${v>g*1.1&&(n==='Калорії'||n==='Жири')?'hi':''}" style="width:${Math.min(100,v/g*100).toFixed(0)}%"></i></div></div>`).join('')+`<p class="note">${note}</p>`;
-  document.getElementById('menu').innerHTML=MS.map(card).join('');
+  document.getElementById('menu').innerHTML=MS.map(m=>card(m)).join('');
   const agg={};ids.forEach(id=>{const r=id&&byId[id];if(r)for(const k in r.i)agg[k]=(agg[k]||0)+r.i[k]});
   const ks=ALL.concat('oil').filter(k=>agg[k]);
   document.getElementById('need').innerHTML=ks.length?`<h2>Що знадобиться сьогодні${two?' на двох':''}</h2><ul>${ks.map(k=>`<li>${esc(NM[k])} — ${amt(k,agg[k])}</li>`).join('')}</ul>`:'';
@@ -466,7 +511,7 @@ document.getElementById('picker').innerHTML=G.map(([g,ks])=>`<div class="grp"><h
 document.getElementById('picker').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const k=b.dataset.k;have.has(k)?have.delete(k):have.add(k);generate(false)});
 document.getElementById('all').addEventListener('click',()=>{have=new Set(ALL);generate(false)});
 document.getElementById('none').addEventListener('click',()=>{have=new Set();generate(false)});
-document.getElementById('two').addEventListener('change',e=>{two=e.target.checked;save();render()});
+document.getElementById('two').addEventListener('change',e=>{two=e.target.checked;save();render();renderShop()});
 document.getElementById('gen').addEventListener('click',()=>generate(true));
 document.getElementById('menu').addEventListener('click',e=>{const b=e.target.closest('[data-swap]');if(b)swap(b.dataset.swap)});
 let tt;
@@ -477,6 +522,219 @@ document.getElementById('copy').addEventListener('click',async()=>{
   try{await navigator.clipboard.writeText(txt);toast('Меню скопійовано')}catch(e){toast('Не вдалося скопіювати')}
 });
 document.getElementById('date').textContent='Меню на '+now.toLocaleDateString('uk-UA',{weekday:'long',day:'numeric',month:'long'});
+
+// ---- Тиждень і кошик
+const DN=['Нд','Пн','Вт','Ср','Чт','Пт','Сб'];
+const STORES={silpo:'Сільпо',auchan:'Ашан',novus:'Novus',metro:'METRO',velmart:'Велмарт — ціни вводите ви',own:'Інший магазин — ціни вводите ви'};
+const MANUAL=new Set(['velmart','own']);
+let week=LS.get('fm-week',null);
+let store=LS.get('fm-store','silpo');if(!STORES[store])store='silpo';
+let home=new Set(LS.get('fm-home',[]));
+let myp=LS.get('fm-myp',{});
+let pr=null;
+const wIdx=()=>week?dayNum-week.start:-1;
+const dayDate=i=>new Date(now.getFullYear(),now.getMonth(),now.getDate()+week.start+i-dayNum);
+const pad=n=>String(n).padStart(2,'0');
+if(!(sp&&sp.date===today)&&week&&wIdx()>=0&&wIdx()<7)MS.forEach((m,j)=>{const id=week.days[wIdx()][j];if(byId[id])plan[m]=id});
+function syncWeek(){
+  const i=wIdx();
+  if(week&&i>=0&&i<7){week.days[i]=MS.map(m=>plan[m]);LS.set('fm-week',week);renderWeek();renderShop()}
+}
+function pickDay(rec,prev,fixed){
+  const cands=MS.map((m,j)=>{
+    if(fixed&&fixed[j])return[fixed[j]];
+    const c=R.filter(r=>r.m===m).map(r=>r.id);return c.length?c:[null];
+  });
+  const combos=[];const total=cands.reduce((a,c)=>a*c.length,1);
+  if(total<=12000){const rec2=(i,acc)=>{if(i===4){combos.push(acc.slice());return}for(const x of cands[i]){acc[i]=x;rec2(i+1,acc)}};rec2(0,[])}
+  else for(let n=0;n<5000;n++)combos.push(cands.map(c=>c[Math.random()*c.length|0]));
+  const sc=combos.map(c=>[score(c,prev,rec),c]).sort((a,b)=>a[0]-b[0]);
+  const top=sc.slice(0,Math.min(5,sc.length));
+  return top[Math.random()*top.length|0][1].slice();
+}
+function genWeek(){
+  const used=new Set(recent),days=[];
+  for(let i=0;i<7;i++){
+    const ids=pickDay(used,days[i-1]||null,i===0?MS.map(m=>plan[m]):null);
+    ids.forEach(x=>x&&used.add(x));days.push(ids);
+  }
+  week={start:dayNum,days};LS.set('fm-week',week);pr=null;
+  renderWeek();renderShop();
+  toast('Меню на тиждень готове');
+}
+function renderWeek(){
+  const el=document.getElementById('week'),h=document.getElementById('wkh');
+  document.getElementById('shop').hidden=!week;
+  if(!week){el.innerHTML='';h.textContent='Складу 7 днів без повторів, а сьогоднішній день візьму з меню вище. Потім можна порахувати, скільки коштуватимуть продукти.';return}
+  const i0=wIdx();
+  h.textContent=i0>6?'Цей тиждень уже минув — складіть нове меню, щоб порахувати свіжий кошик.':'Натисніть на день, щоб побачити рецепти. Для тижневих страв я беру всі продукти зі списку, а не лише ті, що зараз є вдома.';
+  el.innerHTML=week.days.map((ids,i)=>{
+    const d=dayDate(i),t=totals(ids),isT=i===i0;
+    return `<details class="wd${isT?' today':''}" data-i="${i}"><summary><b>${DN[d.getDay()]}, ${d.getDate()}.${pad(d.getMonth()+1)}${isT?' · сьогодні':''}</b><span class="dish">${ids.map(id=>id&&byId[id]?esc(byId[id].n):'—').join(' · ')}</span><span class="kk">${r0(t[0])} ккал · Б ${r0(t[1])} г</span></summary></details>`;
+  }).join('');
+}
+document.getElementById('week').addEventListener('toggle',e=>{
+  const d=e.target;if(!d.open||d.dataset.done)return;d.dataset.done=1;
+  const ids=week.days[+d.dataset.i];
+  d.insertAdjacentHTML('beforeend',MS.map((m,j)=>card(m,ids[j],false)).join(''));
+},true);
+
+function weekNeed(){
+  const agg={};
+  week.days.forEach(ids=>ids.forEach(id=>{const r=id&&byId[id];if(r)for(const k in r.i)agg[k]=(agg[k]||0)+r.i[k]}));
+  for(const k in agg)agg[k]*=two?2:1;
+  return ALL.concat('oil').filter(k=>agg[k]).map(k=>[k,agg[k]]);
+}
+const fmtG=g=>g>=1000?(Math.round(g/100)/10).toLocaleString('uk-UA')+' кг':Math.max(10,Math.round(g/10)*10)+' г';
+const needTxt=(k,g)=>PC[k]?Math.ceil(g/PC[k])+' шт'+(k==='egg'?'':' ≈ '+fmtG(g)):fmtG(g);
+const money=x=>(Math.round(x*100)/100).toLocaleString('uk-UA',{minimumFractionDigits:2,maximumFractionDigits:2})+' грн';
+const packTxt=(o,k)=>k==='egg'?Math.round(o.g/PC.egg)+' шт':o.g>=1000?(Math.round(o.g/100)/10).toLocaleString('uk-UA')+' кг':o.g+' г';
+function best(offers,g){
+  let b=null;
+  for(const o of offers){
+    const n=o.p==null?0:Math.ceil(g/o.g-1e-9);
+    const c=o.p==null?o.kg*g/1000:n*o.p;
+    if(!b||c<b.c-.01)b={o,n,c,use:Math.min(c,o.kg*g/1000)};
+  }
+  return b;
+}
+const manualUnit=k=>k==='egg'?'грн/шт':'грн/кг';
+function manualCost(k,g){const v=myp[store]&&myp[store][k];if(!v||!(v.v>0))return null;const c=k==='egg'?v.v*Math.ceil(g/PC.egg):v.v*g/1000;return{c,use:c}}
+
+function renderShop(){
+  if(!week)return;
+  document.getElementById('shh').textContent='Кошик на тиждень'+(two?' на двох':'');
+  const sel=document.getElementById('store');
+  if(!sel.options.length)sel.innerHTML=Object.entries(STORES).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join('');
+  sel.value=store;
+  const man=MANUAL.has(store);
+  document.getElementById('price').hidden=man;
+  const need=weekNeed();
+  let sum=0,use=0,miss=[],priced=0;
+  const rows=need.map(([k,g])=>{
+    const off=home.has(k);
+    let pack='',cost='';
+    if(man){
+      const v=myp[store]&&myp[store][k];
+      const mc=manualCost(k,g);
+      if(mc&&!off){sum+=mc.c;use+=mc.use;priced++}
+      cost=`<input type="number" min="0" step="0.01" inputmode="decimal" data-mp="${k}" value="${v&&v.v>0?v.v:''}" aria-label="Ціна ${esc(NM[k])}, ${manualUnit(k)}"> <span class="pk">${manualUnit(k)}${mc?' → '+money(mc.c):''}${v&&v.d?' · '+esc(v.d):''}</span>`;
+    }else if(pr){
+      const b=pr.items[k]&&best(pr.items[k],g);
+      if(b){
+        if(!off){sum+=b.c;use+=b.use;priced++}
+        pack=`<span class="pk">${b.o.p==null?'на вагу, '+money(b.o.kg)+'/кг':b.n+' × '+packTxt(b.o,k)+' по '+money(b.o.p)}: ${b.o.u?`<a href="${esc(b.o.u)}" target="_blank" rel="noopener">${esc(b.o.t)}</a>`:esc(b.o.t)}</span>`;
+        cost=money(b.c);
+      }else{pack='<span class="miss">не знайшла в цьому магазині</span>';cost='—';if(!off)miss.push(NM[k])}
+    }
+    return `<tr class="${off?'off':''}"><td><input type="checkbox" data-home="${k}" ${off?'checked':''} aria-label="${esc(NM[k])} вже є вдома"></td><td>${esc(NM[k])}${pack}</td><td class="n">${needTxt(k,g)}</td><td class="n">${cost}</td></tr>`;
+  }).join('');
+  document.getElementById('bk').innerHTML=`<thead><tr><th>Є вдома</th><th>Продукт${man||!pr?'':' і що купити'}</th><th class="n">На тиждень</th><th class="n">${man?'Ціна':'Вартість'}</th></tr></thead><tbody>${rows}</tbody>`;
+  const sm=document.getElementById('sum');
+  const info=document.getElementById('pinfo');
+  if(man){
+    info.textContent='Цей магазин не публікує цін в інтернеті, тож впишіть ціни з полиці або чека. Я їх запам’ятаю з датою, наступного разу заповнювати не доведеться.';
+  }else if(!pr){info.textContent='Натисніть «Порахувати ціни», і я знайду актуальні ціни в обраному магазині.'}
+  else info.innerHTML=`Ціни ${pr.live?'отримала щойно':'зібрані'} <b>${esc(pr.when)}</b> з онлайн-каталогу ${esc(STORES[store])}${pr.live?'':' (оновлюються щодня)'}. На полиці конкретного магазину ціна може трохи відрізнятися. Для кожного продукту беру найвигіднішу упаковку під потрібну кількість.`;
+  if((man&&priced)||(!man&&pr)){
+    sm.hidden=false;
+    sm.innerHTML=`<div><span>До сплати${man?' (з тим, що вписали)':''}</span><br><b>${money(sum)}</b></div><div><span>З них піде в меню цього тижня</span><br><b style="font-size:22px">${money(use)}</b></div>${miss.length?`<div><span>Без ціни: ${esc(miss.join(', ').toLowerCase())}</span></div>`:''}`;
+  }else sm.hidden=true;
+  shopTotal={sum,use,miss:miss.length};
+  renderHist();
+}
+let shopTotal=null;
+function renderHist(){
+  const h=LS.get('fm-bh',[]);
+  document.getElementById('bh').hidden=!h.length;
+  document.getElementById('bhl').innerHTML=h.map(x=>`<li>${esc(x.d)} · ${esc(x.s)} — <b>${money(x.t)}</b>${x.u?' (ціни '+esc(x.u)+')':''}</li>`).join('');
+}
+function logBasket(){
+  if(!shopTotal||!(shopTotal.sum>0))return;
+  const h=LS.get('fm-bh',[]);
+  const d=new Date();
+  h.unshift({d:d.toLocaleDateString('uk-UA')+' '+pad(d.getHours())+':'+pad(d.getMinutes()),s:STORES[store].split(' —')[0],t:shopTotal.sum,u:pr&&!pr.live?pr.when:''});
+  LS.set('fm-bh',h.slice(0,12));renderHist();
+}
+
+let RU=null;
+function matchR(k,title){
+  const t=' '+title.toLowerCase().replace(/[’ʼ]/g,"'")+' ',r=RU[k];
+  if(!r.need.every(p=>new RegExp(p,'u').test(t)))return false;
+  if(r.anyof&&!r.anyof.some(a=>t.includes(a)))return false;
+  return !r.no.some(n=>t.includes(n));
+}
+function gramsFrom(text,k){
+  let g=null;
+  for(const m of String(text||'').matchAll(/(\d+(?:[.,]\d+)?)\s*(кг|kg|гр|г|g|мл|ml|л|l|шт|pcs)(?!\p{L})/giu)){
+    const v=parseFloat(m[1].replace(',','.')),u=m[2].toLowerCase();
+    if(u==='кг'||u==='kg')g=v*1000;else if(u==='г'||u==='g'||u==='гр')g=v;
+    else if(u==='л'||u==='l')g=v*(k==='oil'?920:1000);else if(u==='мл'||u==='ml')g=v*(k==='oil'?.92:1);
+    else if(PC[k])g=v*PC[k];
+  }
+  return g;
+}
+async function silpoKey(k){
+  const u='https://sf-ecom-api.silpo.ua/v1/uk/branches/00000000-0000-0000-0000-000000000000/products?search='+encodeURIComponent(RU[k].q)+'&limit=60&inStock=true';
+  const d=await fetch(u).then(r=>{if(!r.ok)throw 0;return r.json()});
+  const out=[];
+  for(const it of d.items||[]){
+    const t=it.title||'';if(!matchR(k,t)||it.stock===0)continue;
+    const price=it.displayPrice||it.price,ratio=(it.displayRatio||'').trim(),url='https://silpo.ua/product/'+(it.slug||'');
+    if(it.weighted||ratio==='кг'){const g=gramsFrom(ratio,k);out.push({t,kg:+(g&&g!==1000?price/g*1000:price).toFixed(2),u:url});continue}
+    const g=(!ratio.endsWith('шт')||PC[k]?gramsFrom(ratio,k):null)||gramsFrom(t,k);
+    if(g&&g>=5)out.push({t,p:price,g:Math.round(g),kg:+(price/g*1000).toFixed(2),u:url});
+  }
+  const byKg=out.slice().sort((a,b)=>a.kg-b.kg).slice(0,4);
+  return byKg.concat(out.filter(o=>o.p!=null).sort((a,b)=>a.p-b.p).slice(0,3).filter(o=>!byKg.includes(o)));
+}
+async function silpoLive(keys){
+  RU=RU||await fetch('prices/rules.json').then(r=>r.json());
+  const items={};let ok=0;
+  for(let i=0;i<keys.length;i+=5)await Promise.all(keys.slice(i,i+5).map(async k=>{try{const o=await silpoKey(k);ok++;if(o.length)items[k]=o}catch(e){}}));
+  if(ok<keys.length/2)throw new Error('silpo');
+  const d=new Date();
+  return{live:true,when:d.toLocaleDateString('uk-UA')+' о '+pad(d.getHours())+':'+pad(d.getMinutes()),items};
+}
+async function loadPrices(){
+  const btn=document.getElementById('price'),info=document.getElementById('pinfo');
+  btn.disabled=true;info.textContent='Шукаю ціни…';pr=null;
+  if(store==='silpo')try{pr=await silpoLive(weekNeed().map(x=>x[0]))}catch(e){pr=null}
+  if(!pr)try{
+    const j=await fetch('prices/prices.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json());
+    const s=j.stores[store];
+    if(s){const [dd,tm]=j.updated.split(' ');const [y,mo,da]=dd.split('-');pr={live:false,when:`${da}.${mo}.${y} о ${tm}`,items:s.items}}
+  }catch(e){}
+  btn.disabled=false;
+  if(!pr){info.textContent='Не вдалося отримати ціни — перевірте інтернет і спробуйте ще раз.';return}
+  renderShop();logBasket();
+}
+document.getElementById('wgen').addEventListener('click',genWeek);
+document.getElementById('price').addEventListener('click',loadPrices);
+document.getElementById('store').addEventListener('change',e=>{store=e.target.value;LS.set('fm-store',store);pr=null;renderShop()});
+document.getElementById('bk').addEventListener('change',e=>{
+  const h=e.target.dataset.home;
+  if(h){e.target.checked?home.add(h):home.delete(h);LS.set('fm-home',[...home]);renderShop();return}
+});
+document.getElementById('bk').addEventListener('input',e=>{
+  const k=e.target.dataset.mp;if(!k)return;
+  const v=parseFloat(String(e.target.value).replace(',','.'));
+  (myp[store]=myp[store]||{})[k]={v:v>0?v:0,d:new Date().toLocaleDateString('uk-UA')};
+  LS.set('fm-myp',myp);
+  clearTimeout(window.__mp);window.__mp=setTimeout(()=>{const a=document.activeElement&&document.activeElement.dataset.mp;renderShop();if(a){const el=document.querySelector(`[data-mp="${a}"]`);if(el){el.focus();const l=el.value.length;try{el.setSelectionRange(l,l)}catch(_){}}}},700);
+});
+document.getElementById('bcopy').addEventListener('click',async()=>{
+  const need=weekNeed().filter(([k])=>!home.has(k));
+  const lines=need.map(([k,g])=>{
+    let s='• '+NM[k]+' — '+needTxt(k,g);
+    const b=!MANUAL.has(store)&&pr&&pr.items[k]&&best(pr.items[k],g);
+    if(b)s+=' → '+(b.o.p==null?'на вагу':b.n+' × '+packTxt(b.o,k))+', '+money(b.c);
+    return s;
+  });
+  const head='Кошик на тиждень'+(two?' на двох':'')+' · '+STORES[store].split(' —')[0]+(shopTotal&&shopTotal.sum>0?' · ≈ '+money(shopTotal.sum):'');
+  try{await navigator.clipboard.writeText(head+'\n'+lines.join('\n'));toast('Список скопійовано')}catch(e){toast('Не вдалося скопіювати')}
+});
+renderWeek();renderShop();
 
 generate(false);
 
