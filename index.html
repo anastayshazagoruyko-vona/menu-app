@@ -525,7 +525,7 @@ document.getElementById('date').textContent='Меню на '+now.toLocaleDateStr
 
 // ---- Тиждень і кошик
 const DN=['Нд','Пн','Вт','Ср','Чт','Пт','Сб'];
-const STORES={silpo:'Сільпо',auchan:'Ашан',novus:'Novus',metro:'METRO',velmart:'Велмарт — ціни вводите ви',own:'Інший магазин — ціни вводите ви'};
+const STORES={silpo:'Сільпо',fora:'Фора',auchan:'Ашан',novus:'Novus',metro:'METRO',velmart:'Велмарт — ціни вводите ви',own:'Інший магазин — ціни вводите ви'};
 const MANUAL=new Set(['velmart','own']);
 let week=LS.get('fm-week',null);
 let store=LS.get('fm-store','silpo');if(!STORES[store])store='silpo';
@@ -674,8 +674,10 @@ function gramsFrom(text,k){
   }
   return g;
 }
-async function silpoKey(k){
-  const u='https://sf-ecom-api.silpo.ua/v1/uk/branches/00000000-0000-0000-0000-000000000000/products?search='+encodeURIComponent(RU[k].q)+'&limit=60&inStock=true';
+async function silpoKey(k){return topOffers((await Promise.all(qs(k).map(q=>silpoQ(k,q)))).flat())}
+const qs=k=>[].concat(RU[k].q);
+async function silpoQ(k,q){
+  const u='https://sf-ecom-api.silpo.ua/v1/uk/branches/00000000-0000-0000-0000-000000000000/products?search='+encodeURIComponent(q)+'&limit=60&inStock=true';
   const d=await fetch(u).then(r=>{if(!r.ok)throw 0;return r.json()});
   const out=[];
   for(const it of d.items||[]){
@@ -685,21 +687,36 @@ async function silpoKey(k){
     const g=(!ratio.endsWith('шт')||PC[k]?gramsFrom(ratio,k):null)||gramsFrom(t,k);
     if(g&&g>=5)out.push({t,p:price,g:Math.round(g),kg:+(price/g*1000).toFixed(2),u:url});
   }
-  const byKg=out.slice().sort((a,b)=>a.kg-b.kg).slice(0,4);
-  return byKg.concat(out.filter(o=>o.p!=null).sort((a,b)=>a.p-b.p).slice(0,3).filter(o=>!byKg.includes(o)));
+  return out;
 }
-async function silpoLive(keys){
+async function foraKey(k){return topOffers((await Promise.all(qs(k).map(q=>foraQ(k,q)))).flat())}
+async function foraQ(k,q){
+  const body={method:'GetSimpleCatalogItems',data:{merchantId:2,deliveryType:2,filialId:3805,From:1,slug:'all',businessId:1,To:60,customFilter:q,RangeFilters:{},MultiFilters:{},UniversalFilters:[],CategoryFilter:[],Promos:[]}};
+  const d=await fetch('https://api.catalog.ecom.fora.ua/api/2.0/exec/EcomCatalogGlobal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(r=>{if(!r.ok)throw 0;return r.json()});
+  const out=[];
+  for(const it of d.items||[]){
+    const t=it.name||'';if(!matchR(k,t)||!it.price)continue;
+    const url='https://fora.ua/product/'+(it.slug||'');
+    if(it.isWeightedProduct||it.unit==='кг'){out.push({t,kg:+(+it.price).toFixed(2),u:url});continue}
+    const g=gramsFrom(it.unit,k)||gramsFrom(t,k);
+    if(g&&g>=5)out.push({t,p:it.price,g:Math.round(g),kg:+(it.price/g*1000).toFixed(2),u:url});
+  }
+  return out;
+}
+const topOffers=out=>{out=[...new Map(out.map(o=>[o.t+'|'+o.p+'|'+o.kg,o])).values()];const byKg=out.slice().sort((a,b)=>a.kg-b.kg).slice(0,4);return byKg.concat(out.filter(o=>o.p!=null).sort((a,b)=>a.p-b.p).slice(0,3).filter(o=>!byKg.includes(o)))};
+const LIVE={silpo:silpoKey,fora:foraKey};
+async function liveStore(fn,keys){
   RU=RU||await fetch('prices/rules.json').then(r=>r.json());
   const items={};let ok=0;
-  for(let i=0;i<keys.length;i+=5)await Promise.all(keys.slice(i,i+5).map(async k=>{try{const o=await silpoKey(k);ok++;if(o.length)items[k]=o}catch(e){}}));
-  if(ok<keys.length/2)throw new Error('silpo');
+  for(let i=0;i<keys.length;i+=5)await Promise.all(keys.slice(i,i+5).map(async k=>{try{const o=await fn(k);ok++;if(o.length)items[k]=o}catch(e){}}));
+  if(ok<keys.length/2)throw new Error('live');
   const d=new Date();
   return{live:true,when:d.toLocaleDateString('uk-UA')+' о '+pad(d.getHours())+':'+pad(d.getMinutes()),items};
 }
 async function loadPrices(){
   const btn=document.getElementById('price'),info=document.getElementById('pinfo');
   btn.disabled=true;info.textContent='Шукаю ціни…';pr=null;
-  if(store==='silpo')try{pr=await silpoLive(weekNeed().map(x=>x[0]))}catch(e){pr=null}
+  if(LIVE[store])try{pr=await liveStore(LIVE[store],weekNeed().map(x=>x[0]))}catch(e){pr=null}
   if(!pr)try{
     const j=await fetch('prices/prices.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json());
     const s=j.stores[store];
