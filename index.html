@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Меню з холодильника</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#d63b23">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Меню">
+<meta name="claude:search" content="Інтерактивний планувальник меню на день: позначаєте продукти, які є в холодильнику, і сторінка сама складає сніданок, обід, перекус і вечерю з рецептами, грамами, калоріями та БЖВ. Кожна страва намальована на тарілці, будь-яку можна замінити іншою. Нижче — лічильник склянок води, правила щодо кави й щоденні вправи з галочками. Схоже на генератор раціону або кулінарний помічник для схуднення.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15120f);--ink:light-dark(#1d1915,#f3eee8);--mut:light-dark(#6b6159,#b5aca3);--card:light-dark(#faf5f0,#221d19);--line:light-dark(#ebe2d8,#3b332c);--hd:light-dark(#d63b23,#6e2415);--tom:#d63b23;--tomd:light-dark(#c2321b,#ff7a5f);--leaf:light-dark(#4b8a20,#8cc95a);--leafbg:light-dark(#eef6e4,#23301b);--plate:light-dark(#ffffff,#2d2722);--plate2:light-dark(#f3efe9,#26211c);--wat:light-dark(#2f86d1,#5aa9ec)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,-apple-system,sans-serif;overflow-x:clip}
+.band{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--hd);color:#fff}
+header .wrap{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:flex-end;justify-content:space-between;padding-block:28px 26px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0;font-weight:800}
+header p{margin:8px 0 0;font-size:17px}
+.kc{text-align:right}
+.kc b{display:block;font-size:clamp(34px,5vw,52px);line-height:1;font-weight:800}
+.kc span{font-size:15px}
+main .wrap{display:grid;grid-template-columns:minmax(0,350px) minmax(0,1fr);gap:32px;padding-block:26px 40px}
+@media(max-width:900px){main .wrap{grid-template-columns:minmax(0,1fr)}.kc{text-align:left}}
+h2{font-size:24px;line-height:1.15;margin:0 0 6px}
+.hint{color:var(--mut);font-size:15px;margin:0 0 6px}
+.grp h3{font-size:15px;color:var(--mut);margin:18px 0 8px;font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:flex;align-items:center;gap:7px;min-height:44px;padding:4px 13px 4px 4px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.chip svg{width:36px;height:36px;flex:none;border-radius:50%;background:var(--plate2)}
+.chip[aria-pressed=false]{color:var(--mut);text-decoration:line-through;text-decoration-color:var(--line)}
+.chip[aria-pressed=false] svg{opacity:.35;filter:grayscale(1)}
+.chip[aria-pressed=true]{border-color:var(--leaf);background:var(--leafbg)}
+button:focus-visible,summary:focus-visible,input:focus-visible+span{outline:3px solid var(--tomd);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:15px;font-weight:500;cursor:pointer}
+.btn:hover{border-color:var(--mut)}
+.btn.pri{background:var(--tom);border-color:var(--tom);color:#fff}
+.tog{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:14px;cursor:pointer;font-size:15px}
+.tog input{width:22px;height:22px;accent-color:var(--tom)}
+.top{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-end;margin-bottom:14px}
+.bars{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 20px;margin:0 0 18px;padding:16px 18px;border-radius:16px;border:1.5px solid var(--line)}
+.bars div>span{display:flex;justify-content:space-between;font-size:14px;color:var(--mut)}
+.bars b{color:var(--ink);font-weight:500}
+.bar{height:9px;margin-top:5px;background:var(--line);border-radius:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--leaf);border-radius:5px}
+.bar i.hi{background:var(--tomd)}
+.note{grid-column:1/-1;margin:0;font-size:15px}
+.meal{display:grid;grid-template-columns:150px minmax(0,1fr);gap:20px;padding:18px;background:var(--card);border-radius:18px;margin-bottom:14px}
+.meal svg.plate{width:150px;height:auto;display:block}
+@media(max-width:560px){.meal{grid-template-columns:minmax(0,1fr);gap:8px}.meal svg.plate,.noplate{width:130px;justify-self:center}}
+.noplate{width:150px;aspect-ratio:1;border-radius:50%;border:2px dashed var(--line);display:grid;place-items:center;color:var(--mut);font-size:40px}
+.when{color:var(--tomd);font-weight:500;font-size:14px}
+.meal h3{font-size:21px;line-height:1.2;margin:2px 0 6px}
+.mac{color:var(--mut);font-size:14px}
+.tag{display:inline-block;font-size:13px;color:var(--mut);margin:0 0 4px}
+.mac b{color:var(--ink);font-weight:500}
+ul.ing{list-style:none;padding:0;margin:10px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 18px;font-size:15px}
+ul.ing li{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--line);padding:4px 0}
+ul.ing span+span{color:var(--mut);text-align:right}
+details{margin-top:4px}
+summary{cursor:pointer;font-weight:500;min-height:36px;display:flex;align-items:center}
+ol{padding-left:22px;margin:4px 0 8px}
+ol li{margin-bottom:4px}
+.acts{margin-top:8px}
+.empty p{margin:4px 0}
+.need{margin-top:22px}
+.need ul{columns:2 220px;padding-left:18px;margin:8px 0}
+.day{border-top:1px solid var(--line)}
+.day .wrap{padding-block:30px 36px}
+.dh{font-size:clamp(26px,3.5vw,34px);margin-bottom:16px}
+.dg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.dc{background:var(--card);border-radius:18px;padding:18px 20px}
+.dc h3{font-size:20px;margin:0}
+.big{margin:2px 0 10px;color:var(--mut)}
+.big b{font-size:32px;color:var(--ink);font-weight:800}
+.glasses,.cups{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.cups{grid-template-columns:repeat(2,minmax(0,1fr))}
+.gl{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:44px;padding:6px 2px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--mut);font:inherit;font-size:13px;cursor:pointer}
+.gl svg{width:28px;height:34px}
+.gl[aria-pressed=true]{border-color:var(--wat);color:var(--ink)}
+.gl[aria-pressed=true] .fill{fill:var(--wat)}
+.rules{padding-left:18px;margin:6px 0 0;font-size:15px}
+.rules li{margin-bottom:6px}
+.exg{font-size:15px;font-weight:500;margin:12px 0 4px}
+.chk{display:flex;align-items:flex-start;gap:10px;min-height:40px;padding:6px 0;font-size:15px;cursor:pointer;border-bottom:1px dashed var(--line)}
+.chk input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--leaf)}
+.chk:has(input:checked) span{color:var(--mut);text-decoration:line-through}
+.tips{background:var(--card);border-top:1px solid var(--line)}
+.tips .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px 40px;padding-block:30px 40px}
+.tips h2{font-size:21px}
+.tips ul{padding-left:18px;margin:6px 0}
+.tips li{margin-bottom:4px}
+.small{font-size:14px;color:var(--mut)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:calc(100% - 32px)}
+#toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div><h1>Меню з холодильника</h1><p id="date">Меню на сьогодні</p></div>
+  <div class="kc"><b id="kcal">—</b><span>ккал за день · ціль 1450–1550</span></div>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <aside>
+    <h2>Що є вдома</h2>
+    <p class="hint">Зніміть позначку з продукту, якого немає. Меню перебудується саме.</p>
+    <div id="picker"></div>
+    <div class="row"><button class="btn" id="all">Обрати все</button><button class="btn" id="none">Очистити</button></div>
+    <label class="tog"><input type="checkbox" id="two"><span>Готую на двох (подвоїти грами)</span></label>
+    <p class="small">Олію, сіль і спеції вважаю завжди наявними. Зелень і мед — за бажанням.</p>
+  </aside>
+
+  <section>
+    <div class="top">
+      <div><h2>Меню на сьогодні</h2><p class="hint">(с) — вага сирого продукту, (г) — готового. Рахуйте крупи й рибу сирими.</p></div>
+      <div class="row" style="margin:0"><button class="btn pri" id="gen">Нове меню</button><button class="btn" id="copy">Скопіювати</button></div>
+    </div>
+    <div class="bars" id="bars"></div>
+    <div id="menu"></div>
+    <div class="need" id="need"></div>
+  </section>
+</div></main>
+
+<section class="day band"><div class="wrap">
+  <h2 class="dh">Вода, кава й рух на сьогодні</h2>
+  <div class="dg">
+    <div class="dc">
+      <h3>Вода</h3>
+      <p class="big"><b id="wl">0</b> з 2 л</p>
+      <div class="glasses" id="water"></div>
+      <p class="small">Близько 30 мл на кілограм ваги, тобто 8 склянок по 250 мл. Час під склянкою — орієнтир, щоб не пити все ввечері. Суп, йогурт і фрукти теж дають воду.</p>
+    </div>
+    <div class="dc">
+      <h3>Кава</h3>
+      <p class="big"><b id="cl">0</b> з 2 чашок</p>
+      <div class="cups" id="coffee"></div>
+      <ul class="rules">
+        <li><b>Не більше 2 чашок на день</b> (≈ 160–200 мг кофеїну). Для здорових дорослих межа — до 400 мг (EFSA), але мій план — 1–2 чашки.</li>
+        <li><b>Остання чашка — до 16:00.</b> Ви лягаєте близько опівночі, а кофеїн діє 6 годин і довше.</li>
+        <li><b>Через годину після їжі</b>, а не разом з нею: так залізо засвоюється краще. Натщесерце теж не пийте.</li>
+        <li>Якщо після кави частішає серцебиття, з'являються тремтіння чи тривога, залиште одну чашку.</li>
+        <li>Молоко до кави (2 × 30 мл) уже враховане в калоріях дня. Цукор і сиропи краще не додавати.</li>
+      </ul>
+    </div>
+    <div class="dc">
+      <h3 id="exh">Рух</h3>
+      <p class="big"><b id="exl">0</b> з <span id="ext">0</span> виконано</p>
+      <div id="ex"></div>
+      <p class="small">Ціль на перші 2 тижні — 6000 кроків на день, далі 7000. Якщо паморочиться в голові, бракує повітря або сильно калатає серце, зупиніться і скажіть про це лікарю.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="tips band"><div class="wrap">
+  <div>
+    <h2>Якщо зголодніли</h2>
+    <p class="small">80–150 ккал кожен, 1–2 на день</p>
+    <ul>
+      <li>Варене яйце з огірком</li>
+      <li>Натуральний йогурт, 150 г</li>
+      <li>Кисломолочний сир 100 г і ківі</li>
+      <li>Хліб 30 г з паштетом 30 г</li>
+      <li>Банан</li>
+      <li>Морква й огірок соломкою</li>
+      <li>Волоські горіхи, 15 г</li>
+    </ul>
+  </div>
+  <div>
+    <h2>Залізо</h2>
+    <ul>
+      <li>Паштет, яйця, гречку й шпинат їжте з ківі, апельсином, перцем або помідором: вітамін C допомагає засвоїти залізо.</li>
+      <li>Чай і каву пийте між прийомами їжі.</li>
+      <li>Періодично корисно здавати загальний аналіз крові й феритин.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>Як користуватися</h2>
+    <ul>
+      <li>Не подобається страва — натисніть «Інша страва».</li>
+      <li>«Нове меню» складає весь день заново.</li>
+      <li>Вибір продуктів і сьогоднішнє меню зберігаються в цьому браузері.</li>
+      <li>Страви, які були в меню за останні 3 дні, сторінка намагається не повторювати.</li>
+      <li>Калорії й БЖВ орієнтовні: розраховані за середніми даними для продуктів.</li>
+    </ul>
+  </div>
+</div></section>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const N={egg:[157,12.7,11.5,.7],hake:[86,16.6,2.2,0],pollock:[72,16,.9,0],chicken:[113,23.6,1.9,0],tuna:[96,22,1,0],cottage:[121,17,5,1.8],yogurt:[65,4,2.5,6],pate:[200,14,15,3],buck:[330,12.6,3.3,62],bulgur:[342,12.3,1.3,63],bread:[230,8,1.5,45],flour:[340,10,1.2,72],cucumber:[15,.7,.1,3],tomato:[20,1,.2,3.9],broccoli:[34,2.8,.4,6.6],zucchini:[24,.6,.3,4.6],pepper:[27,1.3,.1,5.3],carrot:[35,1.3,.1,7],spinach:[23,2.9,.4,3.6],greens:[40,3,.5,6],banana:[96,1.5,.2,21],kiwi:[61,1.1,.5,14.6],orange:[47,.9,.1,11.8],mandarin:[38,.8,.2,8],walnut:[654,15,65,14],honey:[328,.3,0,81],oil:[899,0,99.9,0],potato:[77,2,.4,16.3],onion:[41,1.4,0,8.2],garlic:[149,6.4,.5,33]};
+const NM={egg:'Яйця',hake:'Хек',pollock:'Минтай',chicken:'Куряче філе',tuna:'Тунець у власному соку',cottage:'Кисломолочний сир 5%',yogurt:'Натуральний йогурт',pate:'Печінковий паштет',buck:'Гречка',bulgur:'Булгур',bread:'Хліб житній або цільнозерновий',flour:'Борошно',cucumber:'Огірок',tomato:'Помідор',broccoli:'Броколі',zucchini:'Кабачок',pepper:'Болгарський перець',carrot:'Морква',spinach:'Шпинат',greens:'Зелень',banana:'Банан',kiwi:'Ківі',orange:'Апельсин',mandarin:'Мандарини',walnut:'Волоські горіхи',honey:'Мед',oil:'Олія',potato:'Картопля',onion:'Цибуля',garlic:'Часник'};
+const CH={egg:'Яйця',hake:'Хек',pollock:'Минтай',chicken:'Курка',tuna:'Тунець',cottage:'Кисломолочний сир',yogurt:'Йогурт',pate:'Паштет',buck:'Гречка',bulgur:'Булгур',bread:'Хліб',flour:'Борошно',cucumber:'Огірки',tomato:'Помідори',broccoli:'Броколі',zucchini:'Кабачки',pepper:'Перець',carrot:'Морква',spinach:'Шпинат',greens:'Зелень',banana:'Банани',kiwi:'Ківі',orange:'Апельсини',mandarin:'Мандарини',walnut:'Горіхи',honey:'Мед',potato:'Картопля',onion:'Цибуля',garlic:'Часник'};
+const G=[['Білок',['egg','hake','pollock','chicken','tuna','cottage','yogurt','pate']],['Крупи і хліб',['buck','bulgur','bread','flour']],['Овочі',['cucumber','tomato','zucchini','pepper','carrot','broccoli','spinach','potato','onion','garlic','greens']],['Фрукти й інше',['banana','kiwi','orange','mandarin','walnut','honey']]];
+const OPT=new Set(['oil','greens','honey']);
+const PC={egg:55,kiwi:75,orange:150,mandarin:70,banana:100};
+const CK={buck:2.8,bulgur:2.8,hake:.78,pollock:.78,chicken:.75};
+const PO=['hake','pollock','chicken','tuna','pate','egg','cottage','yogurt'];
+const ML={b:['Сніданок','10:30'],l:['Обід','14:00'],s:['Перекус','17:30'],d:['Вечеря','20:30']};
+const MS=['b','l','s','d'];
+
+const R=[
+{id:'b1',m:'b',n:'Омлет зі шпинатом і помідором',i:{egg:110,spinach:50,tomato:100,oil:5,bread:40,kiwi:75},s:['Прогрійте шпинат на сковороді з олією 2 хв.','Залийте збитими яйцями, зверху покладіть кружальця помідора.','Готуйте під кришкою 5–6 хв на слабкому вогні. Ківі — на десерт.']},
+{id:'b2',m:'b',n:'Сирники з духовки з йогуртом',i:{cottage:180,egg:55,flour:20,yogurt:50,kiwi:75},s:['Змішайте сир, яйце й борошно, сформуйте 5–6 сирників.','Викладіть на пергамент і запікайте 20 хв при 180 °C, на середині перегорніть.','Подавайте з йогуртом і ківі.']},
+{id:'b3',m:'b',n:'Бутерброди з паштетом і яйцем',i:{bread:60,pate:40,egg:55,tomato:100,cucumber:100},s:['Зваріть яйце 9 хв.','Намажте хліб паштетом, зверху покладіть яйце й овочі. Помідор допоможе засвоїти залізо з паштету.']},
+{id:'b4',m:'b',n:'Яйця, запечені в помідорах з перцем',i:{egg:110,tomato:150,pepper:100,oil:5,greens:10,bread:40},s:['Тушкуйте нарізані помідори й перець з олією 7 хв.','Зробіть дві заглибини й розбийте в них яйця.','Готуйте під кришкою 5 хв, посипте зеленню.']},
+{id:'b5',m:'b',n:'Кисломолочний сир з бананом і горіхами',i:{cottage:150,yogurt:100,banana:100,walnut:10},s:['Змішайте сир з йогуртом.','Додайте нарізаний банан і подрібнені горіхи.']},
+{id:'b6',m:'b',n:'Тости з яєчнею і шпинатом',i:{bread:60,egg:110,spinach:80,oil:5,tomato:100},s:['Підсушіть хліб на сухій сковороді.','Прогрійте шпинат, посмажте яєчню на олії.','Викладіть на тости, поруч — помідор.']},
+{id:'b7',m:'b',n:'Омлет з кабачком і апельсин',i:{egg:110,zucchini:100,oil:5,greens:10,bread:40,orange:150},s:['Натріть кабачок і обсмажте 3 хв.','Залийте збитими яйцями, готуйте під кришкою 5 хв.','Апельсин з’їжте після омлету.']},
+{id:'b8',m:'b',n:'Гречка з яйцями й огірком',i:{buck:50,egg:110,cucumber:100,oil:5,greens:10},s:['Зваріть гречку або візьміть заготовлену.','Зваріть яйця 7–9 хв.','Подавайте з огірком і зеленню, полийте олією.']},
+{id:'b9',m:'b',n:'Булгур з йогуртом і бананом',i:{bulgur:40,yogurt:150,banana:100,honey:8},s:['Зваріть булгур 15 хв або залийте окропом з вечора.','Змішайте з йогуртом, бананом і медом.']},
+{id:'b10',m:'b',n:'Бутерброди з тунцем',i:{bread:60,tuna:80,yogurt:30,cucumber:100,greens:10},s:['Розімніть тунець з йогуртом і зеленню.','Намажте на хліб, зверху покладіть огірок.']},
+
+{id:'l1',m:'l',n:'Гречка з куркою, кабачком і морквою',i:{buck:60,chicken:130,zucchini:150,carrot:50,oil:5},s:['Зваріть гречку.','Обсмажте курку кубиками 3 хв, додайте моркву, кабачок і 50 мл води.','Тушкуйте під кришкою 15 хв.']},
+{id:'l2',m:'l',n:'Котлети з минтаю, булгур і салат',i:{pollock:150,egg:27.5,bread:15,carrot:30,bulgur:60,cucumber:100,tomato:100,oil:5},s:['Подрібніть рибу блендером разом із розмоченим хлібом, яйцем і тертою морквою.','Сформуйте котлети й запікайте 20 хв при 190 °C. Зайві сирі котлети можна заморозити.','Зваріть булгур, наріжте салат і заправте олією.']},
+{id:'l3',m:'l',n:'Рибний суп з хеком і булгуром',i:{hake:150,bulgur:30,carrot:50,zucchini:100,pepper:50,oil:5,greens:10,bread:30},s:['Варіть овочі й булгур 15 хв, приблизно 300 мл води на порцію.','Додайте рибу шматками і варіть ще 8 хв.','Посипте зеленню. Суп можна варити одразу на 2 дні.']},
+{id:'l4',m:'l',n:'Курка з броколі та морквою, булгур',i:{chicken:130,broccoli:150,carrot:50,oil:5,bulgur:60},s:['Наріжте курку й овочі, збризніть олією, посоліть.','Запікайте 25 хв при 190 °C.','Зваріть булгур.']},
+{id:'l5',m:'l',n:'Запечений минтай з овочами, булгур',i:{pollock:180,bulgur:60,pepper:100,zucchini:100,oil:5},s:['Викладіть рибу й овочі на пергамент, збризніть олією.','Запікайте 20–25 хв при 190 °C.','Зваріть булгур.']},
+{id:'l6',m:'l',n:'Хек з кабачком і морквою, гречка',i:{hake:180,buck:60,zucchini:100,carrot:50,oil:5},s:['Викладіть рибу на овочі в формі, збризніть олією.','Запікайте 20–25 хв при 190 °C.','Зваріть гречку.']},
+{id:'l7',m:'l',n:'Курячий суп з булгуром',i:{chicken:120,bulgur:30,carrot:50,zucchini:100,greens:10,bread:30},s:['Варіть курку 20 хв, вийміть і поріжте.','Додайте в бульйон булгур, моркву й кабачок, варіть 15 хв.','Поверніть курку й посипте зеленню.']},
+{id:'l8',m:'l',n:'Булгур з тунцем і свіжими овочами',i:{bulgur:60,tuna:100,tomato:100,cucumber:100,pepper:50,oil:5,greens:10},s:['Зваріть булгур і трохи остудіть.','Змішайте з тунцем, нарізаними овочами, зеленню й олією.']},
+{id:'l9',m:'l',n:'Курячі котлети з кабачком, гречка',i:{chicken:130,zucchini:80,egg:27.5,buck:60,tomato:100,oil:5},s:['Подрібніть курку блендером, додайте тертий відтиснутий кабачок і яйце.','Викладіть котлети на пергамент, змащений олією, і запікайте 20 хв при 190 °C.','Подавайте з гречкою і помідором.']},
+
+{id:'s1',m:'s',n:'Йогурт з бананом і горіхами',i:{yogurt:150,banana:100,walnut:10},s:['Наріжте банан у йогурт, посипте горіхами.']},
+{id:'s2',m:'s',n:'Бутерброд з паштетом і апельсин',i:{bread:40,pate:40,cucumber:50,orange:150},s:['Намажте хліб паштетом, покладіть огірок.','Апельсин з’їжте разом із паштетом: вітамін C допомагає засвоїти залізо.']},
+{id:'s3',m:'s',n:'Кисломолочний сир з ківі й медом',i:{cottage:120,yogurt:50,kiwi:75,honey:8,walnut:10},s:['Змішайте сир з йогуртом, додайте нарізаний ківі, мед і горіхи.']},
+{id:'s4',m:'s',n:'Яйце, овочі й мандарини',i:{egg:55,cucumber:100,pepper:50,bread:30,mandarin:140},s:['Зваріть яйце, наріжте овочі соломкою.','Мандарини — на десерт.']},
+{id:'s5',m:'s',n:'Смузі з бананом і ківі',i:{yogurt:200,banana:100,kiwi:75},s:['Збийте все блендером до однорідності.']},
+{id:'s6',m:'s',n:'Бутерброд з паштетом і ківі',i:{bread:30,pate:40,cucumber:50,kiwi:150},s:['Намажте хліб паштетом, зверху — огірок.','Ківі з’їжте одразу після бутерброда.']},
+{id:'s7',m:'s',n:'Кисломолочний сир з бананом',i:{cottage:100,banana:100},s:['Розімніть банан виделкою і змішайте з сиром.']},
+{id:'s8',m:'s',n:'Йогурт з апельсином і горіхами',i:{yogurt:150,orange:150,walnut:10},s:['Наріжте апельсин у йогурт, посипте горіхами.']},
+
+{id:'d1',m:'d',n:'Запечений хек з перцем і кабачком',i:{hake:180,pepper:100,zucchini:100,oil:5,cucumber:150,bread:30},s:['Викладіть рибу й овочі на пергамент, збризніть олією.','Запікайте 20–25 хв при 190 °C.','Подавайте з огірком.']},
+{id:'d2',m:'d',n:'Салат з тунцем і яйцем',i:{tuna:100,egg:55,cucumber:100,tomato:100,pepper:50,yogurt:40,greens:10,bread:30},s:['Зваріть яйце, наріжте овочі.','Змішайте з тунцем.','Заправте йогуртом із сіллю й кропом.']},
+{id:'d3',m:'d',n:'Минтай у томатах з перцем, гречка',i:{pollock:180,tomato:150,pepper:100,carrot:50,oil:5,buck:50},s:['Тушкуйте помідори, перець і моркву з олією 10 хв.','Покладіть зверху рибу, тушкуйте під кришкою ще 12 хв.','Зваріть гречку.']},
+{id:'d4',m:'d',n:'Хек під йогуртом з кропом, кабачки',i:{hake:180,yogurt:30,greens:10,zucchini:200,oil:5,bread:30},s:['Змастіть рибу йогуртом з кропом і сіллю.','Запікайте разом із кабачками 20–25 хв при 190 °C.']},
+{id:'d5',m:'d',n:'Гречка з тунцем і тушкованими овочами',i:{buck:50,tuna:100,zucchini:150,carrot:50,tomato:100,oil:5},s:['Зваріть гречку.','Тушкуйте овочі з олією 12 хв.','Вимкніть вогонь, додайте тунець і гречку, перемішайте.']},
+{id:'d6',m:'d',n:'Кабачкові оладки з кисломолочним сиром',i:{zucchini:200,egg:55,cottage:100,flour:25,oil:5,yogurt:50,greens:10,cucumber:100,tomato:100},s:['Натріть кабачок і відтисніть сік, змішайте з сиром, яйцем і борошном.','Викладіть оладки на пергамент, змащений олією, і запікайте 20 хв при 200 °C.','Подавайте з йогуртом із зеленню і салатом.']},
+{id:'d7',m:'d',n:'Хек з броколі та морквою',i:{hake:180,broccoli:150,carrot:50,oil:5,bread:30},s:['Викладіть рибу й овочі в форму, збризніть олією.','Запікайте 20–25 хв при 190 °C.']},
+{id:'d8',m:'d',n:'Омлет з овочами',i:{egg:165,pepper:100,tomato:100,spinach:50,oil:5,bread:30},s:['Прогрійте перець і шпинат з олією 3 хв.','Залийте збитими яйцями, додайте помідор.','Готуйте під кришкою 6–7 хв.']},
+{id:'d9',m:'d',n:'Курка з кабачком і помідорами, булгур',i:{chicken:130,zucchini:150,tomato:100,oil:5,bulgur:50},s:['Обсмажте курку кубиками 3 хв.','Додайте кабачок і помідор, тушкуйте 15 хв.','Зваріть булгур.']},
+{id:'d10',m:'d',n:'Сирно-морквяна запіканка',i:{cottage:200,egg:55,carrot:80,flour:15,yogurt:50},s:['Натріть моркву, змішайте з сиром, яйцем і борошном.','Запікайте у формі 30 хв при 180 °C.','Подавайте з йогуртом.']},
+
+{id:'b11',m:'b',n:'Сирники з морквою',i:{cottage:180,egg:55,flour:20,carrot:50,yogurt:50},s:['Натріть моркву на дрібній тертці, змішайте з сиром, яйцем і борошном.','Сформуйте сирники, запікайте на пергаменті 20 хв при 180 °C.','Подавайте з йогуртом.']},
+{id:'b12',m:'b',n:'Сирники з бананом',i:{cottage:180,egg:55,flour:15,banana:80,yogurt:50},s:['Розімніть банан, змішайте з сиром, яйцем і борошном.','Запікайте сирники на пергаменті 20 хв при 180 °C.','Подавайте з йогуртом. Цукор не потрібен — банан солодкий.']},
+{id:'b13',m:'b',n:'Ліниві вареники з йогуртом',i:{cottage:180,egg:55,flour:35,yogurt:60},s:['Змішайте сир, яйце й борошно, скачайте ковбаску і наріжте шматочками.','Варіть у підсоленій воді 3 хв після спливання.','Подавайте з йогуртом.']},
+{id:'b14',m:'b',n:'Деруни з духовки з кисломолочним сиром',i:{potato:180,egg:55,flour:15,onion:20,oil:5,cottage:100,yogurt:40},s:['Натріть картоплю й цибулю, відтисніть сік, додайте яйце, борошно і сіль.','Викладіть оладками на пергамент, змащений олією, запікайте 25 хв при 200 °C, перевернувши.','Подавайте з сиром, змішаним з йогуртом і сіллю.']},
+{id:'b15',m:'b',n:'Яєчня з цибулею й помідорами',i:{egg:110,onion:40,tomato:150,oil:5,greens:10,bread:40},s:['Обсмажте цибулю на олії 3 хв, додайте помідори і тушкуйте 4 хв.','Розбийте яйця, готуйте під кришкою 4–5 хв.','Посипте зеленню.']},
+{id:'b16',m:'b',n:'Фрітата з картоплею і шпинатом',i:{egg:110,potato:120,spinach:50,onion:30,oil:5,tomato:100,bread:30},s:['Зваріть або запечіть картоплю, наріжте кружальцями.','Обсмажте цибулю зі шпинатом, додайте картоплю, залийте яйцями.','Готуйте під кришкою 7 хв на слабкому вогні. Подавайте з помідором.']},
+{id:'b17',m:'b',n:'Бутерброди з яйцем і часниковим йогуртом',i:{bread:60,egg:110,yogurt:30,garlic:3,cucumber:100,greens:10},s:['Зваріть яйця, поріжте кружальцями.','Змішайте йогурт з тертим часником і зеленню, намажте на хліб.','Зверху — яйця й огірок.']},
+
+{id:'l10',m:'l',n:'Юшка з хеку з картоплею',i:{hake:150,potato:150,carrot:50,onion:40,oil:5,greens:10,bread:30},s:['Варіть картоплю, моркву й цибулю 12 хв, приблизно 350 мл води на порцію.','Додайте рибу шматками і варіть ще 8 хв.','Посипте зеленню. Можна варити на 2 дні.']},
+{id:'l11',m:'l',n:'Курка, запечена з картоплею і часником',i:{chicken:130,potato:200,garlic:5,oil:5,cucumber:100,tomato:100},s:['Наріжте картоплю часточками, курку — шматками.','Змішайте з олією, тертим часником, сіллю і паприкою.','Запікайте 30–35 хв при 200 °C. Подавайте з салатом.']},
+{id:'l12',m:'l',n:'Плов з булгуром і куркою',i:{bulgur:60,chicken:130,carrot:70,onion:40,garlic:5,oil:5},s:['Обсмажте курку, цибулю й моркву соломкою 5 хв.','Додайте булгур, часник і 150 мл гарячої води на порцію.','Тушкуйте під кришкою 15 хв, дайте настоятися 5 хв.']},
+{id:'l13',m:'l',n:'Гречаники з курки і салат',i:{chicken:120,buck:40,egg:27.5,onion:30,oil:5,cucumber:100,tomato:100},s:['Зваріть гречку.','Подрібніть курку з цибулею блендером, змішайте з гречкою і яйцем.','Сформуйте гречаники, запікайте 20 хв при 190 °C. Подавайте з салатом.']},
+{id:'l14',m:'l',n:'Минтай під морквою з цибулею, картопля',i:{pollock:180,carrot:80,onion:50,tomato:100,oil:5,potato:150},s:['Зваріть картоплю.','Тушкуйте моркву, цибулю й помідор з олією 10 хв.','Покладіть рибу на овочі, тушкуйте під кришкою 12 хв.']},
+{id:'l15',m:'l',n:'Суп з курячими фрикадельками',i:{chicken:120,potato:120,carrot:50,onion:30,greens:10,bread:30},s:['Подрібніть курку з половиною цибулі, сформуйте фрикадельки.','Варіть картоплю, моркву й решту цибулі 10 хв.','Опустіть фрикадельки і варіть ще 10 хв. Посипте зеленню.']},
+{id:'l16',m:'l',n:'Тефтелі з хеку в томатах, гречка',i:{hake:160,onion:30,egg:27.5,tomato:150,buck:50,oil:5},s:['Подрібніть рибу з цибулею, додайте яйце й сіль, сформуйте тефтелі.','Тушкуйте нарізані помідори з олією 5 хв, покладіть тефтелі.','Тушкуйте під кришкою 15 хв. Подавайте з гречкою.']},
+
+{id:'s9',m:'s',n:'Два сирники і ківі',i:{cottage:90,egg:27.5,flour:10,kiwi:75},s:['Візьміть 2 сирники із заготовки або спечіть з цих пропорцій.','Їжте холодними або підігрійте на сковороді.']},
+{id:'s10',m:'s',n:'Бутерброд з тунцем і огірком',i:{bread:30,tuna:50,yogurt:20,cucumber:50},s:['Розімніть тунець з йогуртом, намажте на хліб, зверху — огірок.']},
+{id:'s11',m:'s',n:'Печена картопля з часниковим йогуртом',i:{potato:150,yogurt:60,garlic:3,greens:10},s:['Запечіть картоплю в мундирі 35–40 хв при 200 °C (можна разом з обідом).','Змішайте йогурт з часником і зеленню, полийте картоплю.']},
+{id:'s12',m:'s',n:'Банан з горіхами',i:{banana:120,walnut:10},s:['Просто банан і жменька горіхів.']},
+{id:'s13',m:'s',n:'Хліб з яйцем і помідором',i:{bread:30,egg:55,tomato:100},s:['Зваріть яйце, покладіть на хліб з кружальцями помідора.']},
+
+{id:'d11',m:'d',n:'Хек, запечений з картоплею і цибулею',i:{hake:180,potato:150,onion:40,oil:5,cucumber:100},s:['Наріжте картоплю тонкими кружальцями, цибулю — півкільцями, змішайте з олією і сіллю.','Запікайте 15 хв при 200 °C, покладіть зверху рибу і запікайте ще 20 хв.','Подавайте з огірком.']},
+{id:'d12',m:'d',n:'Курячі котлети з картопляним пюре',i:{chicken:130,onion:30,egg:27.5,oil:5,potato:180,yogurt:30,cucumber:100},s:['Подрібніть курку з цибулею, додайте яйце, сформуйте котлети.','Запікайте 20 хв при 190 °C на пергаменті, змащеному олією.','Зваріть картоплю й розімніть з йогуртом і трохи відвару замість масла.']},
+{id:'d13',m:'d',n:'Овочеве рагу з куркою',i:{chicken:120,potato:120,zucchini:150,carrot:50,onion:40,pepper:70,garlic:3,oil:5},s:['Обсмажте курку з цибулею 4 хв.','Додайте картоплю, моркву і 100 мл води, тушкуйте 10 хв.','Додайте кабачок, перець і часник, тушкуйте ще 10 хв.']},
+{id:'d14',m:'d',n:'Тунець з печеною картоплею і салатом',i:{tuna:100,potato:180,cucumber:100,tomato:100,onion:20,oil:5},s:['Запечіть картоплю часточками 30 хв при 200 °C.','Наріжте салат з огірка, помідора і цибулі, заправте олією.','Подавайте з тунцем.']},
+{id:'d15',m:'d',n:'Сирна запіканка з бананом',i:{cottage:200,egg:55,banana:80,flour:15,yogurt:50},s:['Розімніть банан, змішайте з сиром, яйцем і борошном.','Запікайте у формі 30 хв при 180 °C.','Подавайте з йогуртом.']},
+{id:'d16',m:'d',n:'Гречка по-купецьки з куркою',i:{buck:60,chicken:120,onion:40,carrot:50,tomato:80,oil:5},s:['Обсмажте курку з цибулею й морквою 5 хв, додайте помідор.','Всипте промиту гречку, залийте 150 мл води на порцію.','Тушкуйте під кришкою 20 хв.']},
+{id:'d17',m:'d',n:'Минтай з часником і зеленню, булгур',i:{pollock:180,garlic:5,greens:10,oil:5,bulgur:50,cucumber:100,tomato:100},s:['Натріть рибу олією з часником, сіллю і зеленню.','Запікайте 20 хв при 190 °C.','Подавайте з булгуром і салатом.']},
+{id:'d18',m:'d',n:'Кабачки, фаршировані куркою',i:{zucchini:250,chicken:120,onion:30,tomato:80,yogurt:30,bread:30},s:['Розріжте кабачки вздовж і виберіть м’якоть ложкою.','Змішайте подрібнену курку, цибулю, м’якоть кабачка й сіль, наповніть човники.','Зверху кружальця помідора, запікайте 30 хв при 190 °C. Подавайте з йогуртом.']}
+];
+
+const C=(x,y,r,f,s,w)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"${s?` stroke="${s}" stroke-width="${w||2}"`:''}/>`;
+const fish=c=>`<path d="M-26 0q8-15 28-13q18 3 24 13q-6 10-24 13q-20 2-28-13z" fill="${c}" stroke="#c9a46c" stroke-width="1.5"/><path d="M-12 -6l6 12M0 -8l6 14M12 -6l4 10" stroke="#d8b47c" stroke-width="2" stroke-linecap="round"/>`;
+const mound=(a,b,c)=>{let s=`<ellipse rx="22" ry="17" fill="${a}"/>`;for(let i=0;i<30;i++){const t=i*2.39996,r=Math.sqrt(i/30)*18;s+=C((r*Math.cos(t)).toFixed(1),(r*Math.sin(t)*.78).toFixed(1),2.6,i%2?b:c)}return s};
+const D={
+egg:()=>`<ellipse rx="21" ry="17" fill="#fffdf5" stroke="#e5d8bf" stroke-width="1.5"/>${C(2,-1,7.5,'#f5a417')}${C(0,-3,2.5,'#fcd36a')}`,
+hake:()=>fish('#f1ddb6'),pollock:()=>fish('#f6ead4'),
+chicken:()=>[[-10,-6,-15],[8,-8,20],[0,9,5]].map(([x,y,a])=>`<rect x="${x-9}" y="${y-6}" width="18" height="12" rx="4" fill="#dca46a" stroke="#b97a3f" stroke-width="1.5" transform="rotate(${a} ${x} ${y})"/>`).join(''),
+tuna:()=>[[-8,-4,7],[5,-7,6],[8,5,7],[-4,7,6],[0,0,5]].map(([x,y,r])=>C(x,y,r,'#c99474','#a8714f',1.2)).join(''),
+cottage:()=>[[-9,-3,8],[3,-8,8],[9,3,8],[-2,7,8],[0,0,7]].map(([x,y,r])=>C(x,y,r,'#fdfbf4','#e0d5bf',1.2)).join(''),
+yogurt:()=>`${C(0,0,19,'#efe9df','#d5cdbd',2)}${C(0,0,14,'#fffefa')}<path d="M-6 -2q6-8 10 0t-6 6" fill="none" stroke="#e3dbcb" stroke-width="2"/>`,
+pate:()=>`<ellipse rx="19" ry="13" fill="#8c5434" stroke="#6a3c22" stroke-width="1.5"/><ellipse cx="-5" cy="-4" rx="7" ry="3" fill="#a76a45"/>`,
+buck:()=>mound('#6f4220','#8e5a2c','#a8733d'),
+bulgur:()=>mound('#c99b4e','#dcb46a','#ebc985'),
+bread:()=>`<path d="M-16 -10a9 9 0 0 1 9-9h14a9 9 0 0 1 9 9v24h-32z" fill="#e2b273" stroke="#9b632f" stroke-width="3" stroke-linejoin="round"/>${C(-5,0,1.5,'#c9934f')}${C(5,6,1.5,'#c9934f')}`,
+flour:()=>`<ellipse rx="17" ry="11" fill="#f7f3ea" stroke="#ddd3c0"/>`,
+cucumber:()=>[[-10,-4],[6,-8],[4,8]].map(([x,y])=>C(x,y,9,'#dcefb4','#4c8a2a',2.5)+C(x,y,3,'#c3df8e')).join(''),
+tomato:()=>[[-8,-5],[8,-3],[0,9]].map(([x,y])=>C(x,y,9,'#e5412a','#c32e1b',1.5)+C(x,y,4,'#f07a5d')).join(''),
+broccoli:()=>[[-8,-2],[7,-4],[1,8]].map(([x,y])=>`<rect x="${x-2}" y="${y}" width="4" height="9" rx="2" fill="#a6c46d"/>`+C(x-3,y-1,5,'#3d7a2b')+C(x+3,y-1,5,'#4a8a33')+C(x,y-5,5,'#5a9b3c')).join(''),
+zucchini:()=>[[-8,-6,0],[8,-2,40],[-1,9,-30]].map(([x,y,a])=>`<path d="M-9 0a9 9 0 0 0 18 0z" fill="#e9f2c8" stroke="#5f9230" stroke-width="2.5" transform="translate(${x} ${y}) rotate(${a})"/>`).join(''),
+pepper:()=>[['#f2a02b',-8],['#e3432b',0],['#f2c12e',8]].map(([c,x])=>`<path d="M${x-4} -14q8 14 0 28" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round"/>`).join(''),
+carrot:()=>[[-8,-5],[7,-6],[0,8],[11,7]].map(([x,y])=>C(x,y,6.5,'#ef8526','#d46b14',1.5)+C(x,y,2.5,'#f6ad5c')).join(''),
+spinach:()=>[[-6,-4,-30],[6,-3,30],[0,6,180]].map(([x,y,a])=>`<path d="M0 0q-8-8 0-18q8 10 0 18z" fill="#2f6e2c" stroke="#24561f" stroke-width="1" transform="translate(${x} ${y+6}) rotate(${a})"/>`).join(''),
+greens:()=>`<path d="M-8 8q4-10 0-18M0 8q2-12 6-16M6 8q-2-8 6-12" fill="none" stroke="#3f8a2e" stroke-width="3" stroke-linecap="round"/>`,
+banana:()=>[[-8,-4],[6,-6],[2,8]].map(([x,y])=>C(x,y,8,'#f8eab0','#e6c64c',2)+C(x,y,1.5,'#d8c27a')).join(''),
+kiwi:()=>C(0,0,17,'#77b02f','#7a5a2e',3)+C(0,0,6,'#e8f2bf')+[0,45,90,135,180,225,270,315].map(a=>C((10*Math.cos(a*Math.PI/180)).toFixed(1),(10*Math.sin(a*Math.PI/180)).toFixed(1),1.4,'#2b2a1f')).join(''),
+orange:()=>`<g transform="rotate(-20)"><path d="M-18 2a18 18 0 0 0 36 0z" fill="#f59a22" stroke="#e07d0f" stroke-width="2"/><path d="M-14 2a14 14 0 0 0 28 0z" fill="#fbbd52"/><path d="M0 2v14M0 2l-9 11M0 2l9 11" stroke="#f59a22" stroke-width="1.2"/></g>`,
+mandarin:()=>[[-8,0],[8,-2]].map(([x,y])=>C(x,y,10,'#f38a1c','#d8700b',1.5)+C(x-3,y-3,2.5,'#f9b35d')).join(''),
+walnut:()=>[[-6,-3],[6,-5],[2,7]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="7" ry="5.5" fill="#b07b45" stroke="#7f5229" stroke-width="1.5"/>`).join(''),
+potato:()=>[[-8,-4,0],[8,-6,30],[1,8,-20]].map(([x,y,a])=>`<ellipse cx="${x}" cy="${y}" rx="10" ry="7" fill="#f1cf7a" stroke="#c9973f" stroke-width="1.8" transform="rotate(${a} ${x} ${y})"/>`).join(''),
+onion:()=>[[-6,-2,10],[7,2,8]].map(([x,y,r])=>C(x,y,r,'none','#d9c48f',3)+C(x,y,r-4,'none','#e8dbb5',2)).join(''),
+garlic:()=>[[-6,0,-20],[6,0,20]].map(([x,y,a])=>`<path d="M0 -12q9 8 0 22q-9-14 0-22z" fill="#f8f2e6" stroke="#cdbf9f" stroke-width="1.5" transform="translate(${x} ${y}) rotate(${a})"/>`).join(''),
+honey:()=>`<path d="M-10 -8q10-6 20 0q-4 18-10 20q-6-2-10-20z" fill="#f2b632" stroke="#d1931a" stroke-width="1.5"/>`
+};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function plate(r){
+  const ks=Object.keys(r.i).filter(k=>D[k]&&!['flour','honey','greens','garlic'].includes(k)).slice(0,5);
+  const n=ks.length;
+  const pos=n===1?[[80,80]]:ks.map((_,j)=>{const a=-Math.PI/2+j*2*Math.PI/n+.4;return[80+27*Math.cos(a),80+25*Math.sin(a)]});
+  let g=ks.map((k,j)=>`<g transform="translate(${pos[j][0].toFixed(1)} ${pos[j][1].toFixed(1)}) scale(${n>3?.95:1.1}) rotate(${(j*37)%60-30})">${D[k]()}</g>`).join('');
+  if(r.i.greens)g+=`<g transform="translate(80 82) scale(.8)">${D.greens()}</g>`;
+  return `<svg class="plate" viewBox="0 0 160 160" role="img" aria-label="${esc(r.n)}"><ellipse cx="85" cy="89" rx="72" ry="70" fill="rgba(0,0,0,.09)"/><circle cx="80" cy="80" r="72" fill="var(--plate)" stroke="var(--line)" stroke-width="2"/><circle cx="80" cy="80" r="56" fill="var(--plate2)"/>${g}</svg>`;
+}
+
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const ALL=G.flatMap(g=>g[1]);
+let have=new Set(LS.get('fm-have',ALL));
+const known=LS.get('fm-known',null)||ALL.filter(k=>!['potato','onion','garlic'].includes(k));
+ALL.forEach(k=>{if(!known.includes(k))have.add(k)});
+LS.set('fm-known',ALL);
+let two=!!LS.get('fm-two',false);
+const now=new Date();
+const today=now.getFullYear()+'-'+(now.getMonth()+1)+'-'+now.getDate();
+const dayNum=Math.round(new Date(now.getFullYear(),now.getMonth(),now.getDate())/864e5);
+let hist=LS.get('fm-hist',{});
+const recent=new Set(Object.keys(hist).filter(d=>d<dayNum&&d>=dayNum-3).flatMap(d=>hist[d]||[]));
+const byId=Object.fromEntries(R.map(r=>[r.id,r]));
+let plan={b:null,l:null,s:null,d:null};
+const sp=LS.get('fm-plan',null);
+if(sp&&sp.date===today&&sp.p)MS.forEach(m=>{if(byId[sp.p[m]])plan[m]=sp.p[m]});
+let seen={};
+
+R.forEach(r=>{const t=[0,0,0,0];for(const k in r.i)for(let j=0;j<4;j++)t[j]+=N[k][j]*r.i[k]/100;r.t=t});
+const miss=r=>Object.keys(r.i).filter(k=>!OPT.has(k)&&!have.has(k));
+const ok=r=>miss(r).length===0;
+const main=r=>PO.find(k=>r.i[k]);
+const COFFEE=[30,1.8,1.5,2.8];
+
+function totals(ids){const t=COFFEE.slice();ids.forEach(id=>{const r=id&&byId[id];if(r)for(let j=0;j<4;j++)t[j]+=r.t[j]});return t}
+function score(ids,prev){
+  const rs=ids.map(id=>id&&byId[id]).filter(Boolean);
+  const t=totals(ids);
+  let s=Math.abs(t[0]-1500);
+  if(t[1]<100)s+=(100-t[1])*4;
+  const mains=rs.map(main);
+  ['hake','pollock','chicken','tuna','pate'].forEach(k=>{const c=mains.filter(x=>x===k).length;if(c>1)s+=150*(c-1)});
+  const cnt=k=>rs.filter(r=>r.i[k]).length;
+  if(cnt('broccoli')>1)s+=200;
+  ['buck','bulgur','potato'].forEach(k=>{const c=cnt(k);if(c>1)s+=80*(c-1)});
+  if(cnt('cottage')>1)s+=40;
+  if(rs.reduce((a,r)=>a+(r.i.egg||0),0)>165)s+=80;
+  if(prev)ids.forEach((id,j)=>{if(id&&id===prev[j])s+=70});
+  ids.forEach(id=>{if(id&&recent.has(id))s+=90});
+  return s;
+}
+function generate(fresh){
+  const prev=MS.map(m=>plan[m]);
+  const cands=MS.map(m=>{
+    if(!fresh&&plan[m]&&ok(byId[plan[m]]))return[plan[m]];
+    const c=R.filter(r=>r.m===m&&ok(r)).map(r=>r.id);
+    return c.length?c:[null];
+  });
+  const combos=[];
+  const total=cands.reduce((a,c)=>a*c.length,1);
+  if(total<=12000){const rec=(i,acc)=>{if(i===4){combos.push(acc.slice());return}for(const x of cands[i]){acc[i]=x;rec(i+1,acc)}};rec(0,[])}
+  else for(let n=0;n<5000;n++)combos.push(cands.map(c=>c[Math.random()*c.length|0]));
+  const sc=combos.map(c=>[score(c,fresh?prev:null),c]).sort((a,b)=>a[0]-b[0]);
+  const top=sc.slice(0,Math.min(fresh?8:3,sc.length));
+  const pick=top[Math.random()*top.length|0][1];
+  MS.forEach((m,j)=>plan[m]=pick[j]);
+  seen={};
+  save();render();
+}
+function swap(m){
+  const j=MS.indexOf(m);
+  const cur=MS.map(x=>plan[x]);
+  const c=R.filter(r=>r.m===m&&ok(r)&&r.id!==plan[m]).map(r=>r.id);
+  if(!c.length){toast('Інших страв з цих продуктів немає');return}
+  const ranked=c.map(id=>{const t=cur.slice();t[j]=id;return[score(t),id]}).sort((a,b)=>a[0]-b[0]);
+  (seen[m]=seen[m]||[]).push(plan[m]);
+  let nx=ranked.find(x=>!seen[m].includes(x[1]));
+  if(!nx){seen[m]=[plan[m]];nx=ranked[0]}
+  plan[m]=nx[1];
+  save();render();
+  document.getElementById('m-'+m)?.scrollIntoView({block:'nearest'});
+}
+function save(){
+  hist[dayNum]=MS.map(m=>plan[m]).filter(Boolean);
+  for(const d in hist)if(d<dayNum-14)delete hist[d];
+  LS.set('fm-hist',hist);
+  LS.set('fm-plan',{date:today,p:plan});LS.set('fm-have',[...have]);LS.set('fm-two',two)}
+
+function amt(k,g){
+  g*=two?2:1;
+  let s=Math.round(g)+' г';
+  if(PC[k]){const n=Math.round(g/PC[k]*2)/2;const t=n===.5?'½':Number.isInteger(n)?n:String(n).replace('.5','½');s=t+' шт · '+s}
+  if(CK[k])s+=' (с) ≈ '+Math.round(g*CK[k]/5)*5+' г (г)';
+  return s;
+}
+const r0=x=>Math.round(x);
+function card(m){
+  const [lab,time]=ML[m];
+  const id=plan[m];
+  if(!id){
+    const near=R.filter(r=>r.m===m).map(r=>[miss(r),r]).sort((a,b)=>a[0].length-b[0].length)[0];
+    return `<article class="meal empty" id="m-${m}"><div class="noplate">?</div><div><div class="when">${time} · ${lab}</div><h3>З цих продуктів страва не складається</h3><p>Найближчий варіант: <b>${esc(near[1].n)}</b>.</p><p>Бракує: ${near[0].map(k=>esc(NM[k].toLowerCase())).join(', ')}.</p></div></article>`;
+  }
+  const r=byId[id],t=r.t;
+  return `<article class="meal" id="m-${m}">${plate(r)}<div>
+<div class="when">${time} · ${lab}</div>
+<h3>${esc(r.n)}</h3>${r.i.onion||r.i.garlic?'<div class="tag">з цибулею або часником — зверніть увагу на самопочуття</div>':''}
+<div class="mac"><b>${r0(t[0])} ккал</b> · Б ${r0(t[1])} · Ж ${r0(t[2])} · В ${r0(t[3])}${two?' · на одну людину':''}</div>
+<ul class="ing">${Object.entries(r.i).map(([k,g])=>`<li><span>${esc(NM[k])}</span><span>${amt(k,g)}</span></li>`).join('')}</ul>
+<details><summary>Як приготувати</summary><ol>${r.s.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></details>
+<div class="acts"><button class="btn" data-swap="${m}">Інша страва</button></div>
+</div></article>`;
+}
+function render(){
+  for(const b of document.querySelectorAll('.chip'))b.setAttribute('aria-pressed',have.has(b.dataset.k));
+  document.getElementById('two').checked=two;
+  const ids=MS.map(m=>plan[m]);
+  const t=totals(ids);
+  document.getElementById('kcal').textContent=r0(t[0]).toLocaleString('uk-UA');
+  const B=[['Калорії',t[0],1500,'ккал'],['Білок',t[1],110,'г'],['Жири',t[2],50,'г'],['Вуглеводи',t[3],160,'г']];
+  let note='';
+  if(ids.some(x=>!x))note='Не на всі прийоми їжі вистачає продуктів — дивіться підказку в порожній картці.';
+  else if(t[0]<1400)note='Сьогодні виходить замало калорій. Додайте перекус зі списку «Якщо зголодніли».';
+  else if(t[0]>1620)note='Трохи більше за план. Це нормально, якщо день активний; інакше натисніть «Нове меню».';
+  else if(t[1]<95)note='Білка трохи замало: додайте варене яйце або 100 г кисломолочного сиру.';
+  else note='День у межах плану: калорії й білок там, де треба.';
+  document.getElementById('bars').innerHTML=B.map(([n,v,g,u])=>`<div><span>${n}<b>${r0(v)} / ${g} ${u}</b></span><div class="bar"><i class="${v>g*1.1&&(n==='Калорії'||n==='Жири')?'hi':''}" style="width:${Math.min(100,v/g*100).toFixed(0)}%"></i></div></div>`).join('')+`<p class="note">${note}</p>`;
+  document.getElementById('menu').innerHTML=MS.map(card).join('');
+  const agg={};ids.forEach(id=>{const r=id&&byId[id];if(r)for(const k in r.i)agg[k]=(agg[k]||0)+r.i[k]});
+  const ks=ALL.concat('oil').filter(k=>agg[k]);
+  document.getElementById('need').innerHTML=ks.length?`<h2>Що знадобиться сьогодні${two?' на двох':''}</h2><ul>${ks.map(k=>`<li>${esc(NM[k])} — ${amt(k,agg[k])}</li>`).join('')}</ul>`:'';
+}
+
+document.getElementById('picker').innerHTML=G.map(([g,ks])=>`<div class="grp"><h3>${g}</h3><div class="chips">${ks.map(k=>`<button class="chip" data-k="${k}" aria-pressed="true"><svg viewBox="-28 -28 56 56" aria-hidden="true">${D[k]()}</svg>${CH[k]}</button>`).join('')}</div></div>`).join('');
+document.getElementById('picker').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const k=b.dataset.k;have.has(k)?have.delete(k):have.add(k);generate(false)});
+document.getElementById('all').addEventListener('click',()=>{have=new Set(ALL);generate(false)});
+document.getElementById('none').addEventListener('click',()=>{have=new Set();generate(false)});
+document.getElementById('two').addEventListener('change',e=>{two=e.target.checked;save();render()});
+document.getElementById('gen').addEventListener('click',()=>generate(true));
+document.getElementById('menu').addEventListener('click',e=>{const b=e.target.closest('[data-swap]');if(b)swap(b.dataset.swap)});
+let tt;
+function toast(s){const el=document.getElementById('toast');el.textContent=s;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),2200)}
+document.getElementById('copy').addEventListener('click',async()=>{
+  const t=totals(MS.map(m=>plan[m]));
+  const txt=['Меню на '+document.getElementById('date').textContent.replace('Меню на ','')+' — '+r0(t[0])+' ккал'].concat(MS.map(m=>{const r=plan[m]&&byId[plan[m]];if(!r)return '\n'+ML[m][1]+' '+ML[m][0]+': —';return '\n'+ML[m][1]+' '+ML[m][0]+': '+r.n+' ('+r0(r.t[0])+' ккал)\n'+Object.entries(r.i).map(([k,g])=>'• '+NM[k]+' — '+amt(k,g)).join('\n')})).join('\n');
+  try{await navigator.clipboard.writeText(txt);toast('Меню скопійовано')}catch(e){toast('Не вдалося скопіювати')}
+});
+document.getElementById('date').textContent='Меню на '+now.toLocaleDateString('uk-UA',{weekday:'long',day:'numeric',month:'long'});
+
+generate(false);
+
+const WT=['10:00','11:00','12:30','14:30','16:00','17:30','19:00','21:30'];
+const CT=['11:30','15:30'];
+const MORN=['Ранкова зарядка 5–7 хв: обертання шиєю, плечима й тазом','Нахили вбік, 10 разів','«Кішка-корова» на четвереньках, 8 разів','Неглибокі присідання, 10 разів','Потягування вгору, 30 с'];
+const SA=['Присідання до стільця, 2 × 12','Сідничний місток лежачи, 2 × 12','Віджимання від столу, 2 × 8–10','Тяга гумки до пояса, 2 × 12','Планка з колін, 2 × 20 с'];
+const SB=['Випади назад з опорою на стілець, 2 × 8 на кожну ногу','Кроки вбік з гумкою на ногах, 2 × 10 у кожен бік','Розведення гумки перед грудьми, 2 × 12','Підйоми на носки, 2 × 15','«Мертвий жук» лежачи, 2 × 8 на кожен бік'];
+const ST=['Розтяжка задньої поверхні стегна, по 30 с','Розтяжка грудей біля дверного прорізу, 30 с','Поза дитини, 40 с'];
+const WEEK=[
+ ['Неділя: легкий день',[['Прогулянка',['Спокійна прогулянка 20–30 хв']],['Розтяжка',ST]]],
+ ['Понеділок: силове А',[['Силове тренування, 20 хв',SA],['Прогулянка',['Прогулянка 20 хв']]]],
+ ['Вівторок: прогулянка',[['Прогулянка',['Прогулянка 30 хв у комфортному темпі']],['Розтяжка',ST]]],
+ ['Середа: силове Б',[['Силове тренування, 20 хв',SB],['Прогулянка',['Прогулянка 20 хв']]]],
+ ['Четвер: прогулянка',[['Прогулянка',['Прогулянка 30 хв, останні 5 хв трохи швидше']],['Розтяжка',ST]]],
+ ['П’ятниця: силове А',[['Силове тренування, 20 хв',SA],['Прогулянка',['Прогулянка 20 хв']]]],
+ ['Субота: довга прогулянка',[['Прогулянка',['Прогулянка 40–50 хв, можна з перервою']],['Розтяжка',ST]]]
+];
+let ds=LS.get('fm-day',null);
+if(!ds||ds.d!==dayNum)ds={d:dayNum,w:[],c:[],e:[]};
+const saveDay=()=>LS.set('fm-day',ds);
+const glass=`<svg viewBox="0 0 28 34" aria-hidden="true"><path class="fill" d="M5 10h18l-2 21H7z" fill="none"/><path d="M3 2h22l-3 30H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`;
+const cup=`<svg viewBox="0 0 28 34" aria-hidden="true"><path class="fill" d="M5 12h15v12a5 5 0 0 1-5 5h-5a5 5 0 0 1-5-5z" fill="none"/><path d="M4 10h17v14a6 6 0 0 1-6 6h-5a6 6 0 0 1-6-6zM21 14h2a3 3 0 0 1 0 6h-2M9 3q-2 2 0 4M14 3q-2 2 0 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
+const dayItems=()=>{const [,groups]=WEEK[now.getDay()];return [['Ранок',MORN]].concat(groups)};
+function renderDay(){
+  document.getElementById('water').innerHTML=WT.map((t,i)=>`<button class="gl" data-w="${i}" aria-pressed="${!!ds.w[i]}" aria-label="Склянка ${i+1}, ${t}">${glass}${t}</button>`).join('');
+  const wn=ds.w.filter(Boolean).length;
+  document.getElementById('wl').textContent=(wn*.25).toLocaleString('uk-UA');
+  document.getElementById('coffee').innerHTML=CT.map((t,i)=>`<button class="gl" data-c="${i}" aria-pressed="${!!ds.c[i]}" aria-label="Чашка кави ${i+1}, близько ${t}">${cup}${i?'до 16:00':'≈ '+t}</button>`).join('');
+  document.getElementById('cl').textContent=ds.c.filter(Boolean).length;
+  document.getElementById('exh').textContent='Рух · '+WEEK[now.getDay()][0];
+  let n=0;
+  document.getElementById('ex').innerHTML=dayItems().map(([g,list])=>`<div class="exg">${g}</div>`+list.map(x=>{const id=n++;return `<label class="chk"><input type="checkbox" data-e="${id}"${ds.e[id]?' checked':''}><span>${x}</span></label>`}).join('')).join('');
+  document.getElementById('ext').textContent=n;
+  document.getElementById('exl').textContent=ds.e.filter(Boolean).length;
+}
+document.querySelector('.day').addEventListener('click',e=>{
+  const b=e.target.closest('[data-w],[data-c]');if(!b)return;
+  if(b.dataset.w!==undefined){const i=+b.dataset.w;ds.w[i]=!ds.w[i]}
+  else{const i=+b.dataset.c;ds.c[i]=!ds.c[i]}
+  saveDay();renderDay();
+});
+document.getElementById('ex').addEventListener('change',e=>{const i=+e.target.dataset.e;ds.e[i]=e.target.checked;saveDay();document.getElementById('exl').textContent=ds.e.filter(Boolean).length});
+renderDay();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
